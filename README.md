@@ -8,6 +8,8 @@ Aplicativo instalável (PWA) para **executar os 480 hinos do Hinário nº 5 ao p
   - Embaixo, o **teclado animado**: as teclas acendem com o número do dedo de cada mão; mostra o acorde atual e o pedal.
 - **Sem contralto**: a mão direita toca só o **soprano** (melodia) e a mão esquerda faz o acompanhamento.
 
+- **Baixar PDF** (botão **⬇ PDF** na barra de cima da área de execução): gera um PDF A4 paisagem do hino como está sendo executado (tom, acompanhamento, adornos e digitação atuais), uma página por tela da partitura, mais uma página de **letra completa** (todas as estrofes e o coro). Todas as páginas levam a marca d'água **Wesley Capucho**: pequena no rodapé e várias marcas diagonais quase transparentes ao longo da página. Funciona offline, sem bibliotecas externas.
+
 ## Opções de acompanhamento (mão esquerda)
 1. **Acordes** — baixo na 1ª pulsação e acordes em bloco nas demais (mais simples).
 2. **Arpejo simples** — raiz · 5ª · 10ª · 5ª (dedos 5-3-1-3).
@@ -45,6 +47,7 @@ Aparecem na partitura (nota pequena, tr, mordente, grupeto) e no teclado.
 | `index.html`, `app.css`, `app.js` | telas, biblioteca, configurações e controles |
 | `arranger.js` | arranjo: acordes → mão esquerda, soprano com adornos, digitação 1-5, escolha do tom |
 | `sheet.js` | partitura 16:9: pauta dupla, letra, cifras, dedos e diagramas |
+| `pdf.js` | exportação em PDF com marca d'água (para trocar o nome, altere `MARK` no início do arquivo) |
 | `piano.js` | teclado animado (3 aparências) |
 | `audio.js` | síntese do piano e reprodução sincronizada |
 | `samples/` | 25 amostras de piano real (+ `LICENSE.txt`) |

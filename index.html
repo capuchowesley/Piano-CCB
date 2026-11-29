@@ -112,7 +112,10 @@
   <header class="bar slim" id="pBar">
     <button class="icon-btn back" id="pBack" aria-label="Voltar">‹</button>
     <div class="title" id="pTitle">—</div>
-    <button class="chip" id="btnVoice" title="Trocar som">Cauda</button>
+    <div class="bar-actions">
+      <button class="chip alt" id="btnPdf" title="Baixar o hino em PDF">⬇ PDF</button>
+      <button class="chip" id="btnVoice" title="Trocar som">Cauda</button>
+    </div>
   </header>
   <div id="stage">
     <div id="sheetWrap"><div id="sheet"></div><div id="loading" class="loading">Preparando…</div></div>
@@ -144,6 +147,7 @@
 <script src="audio.js"></script>
 <script src="sheet.js"></script>
 <script src="piano.js"></script>
+<script src="pdf.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
