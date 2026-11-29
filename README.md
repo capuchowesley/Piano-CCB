@@ -20,12 +20,20 @@ Dá para trocar no próprio player (Acomp.) sem sair do hino.
 - Nenhum: só a melodia.
 Aparecem na partitura (nota pequena, tr, mordente, grupeto) e no teclado.
 
-## Sons (sintetizados no aparelho, sem arquivos de áudio)
-**Piano de cauda** (brilhante) · **Piano suave** (macio, reverb de igreja) · **Piano elétrico** (tipo Rhodes). Opção de pedal de sustain.
+## Sons
+- **Piano de cauda** e **Piano suave**: usam **piano real** (Salamander Grand Piano, de Alexander Holm, CC BY 3.0) — amostras na pasta `samples/` (25 arquivos MP3, ~2 MB). O app carrega só as notas que o hino usa. Se a pasta faltar, ele toca o piano sintetizado.
+- **Piano elétrico** (tipo Rhodes): sintetizado no aparelho.
+- Opção de pedal de sustain.
+
+## Otimização para Android
+- As notas são agendadas **com ~1,2 s de antecedência** no relógio do áudio, então travadas da tela não cortam o som.
+- Áudio com buffer maior (`latencyHint: playback`), 2 nós de áudio por nota, reverb mais leve.
+- Animação a ~30 quadros/s durante a execução; tela fica acesa tocando; pausa ao sair do app.
+- Amostras decodificadas em mono (pouca memória) e guardadas no cache offline.
 
 ## Como publicar no GitHub Pages (pelo celular)
 1. Crie um repositório novo (ex.: `piano-hinos`).
-2. **Add file → Upload files** e envie **todos os arquivos desta pasta** (tudo na raiz, sem subpastas).
+2. **Add file → Upload files** e envie **todos os arquivos desta pasta**, incluindo a pasta **`samples`** (no celular, envie os MP3 dentro de uma pasta chamada `samples` — ou use o GitHub no navegador do computador).
 3. **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save.**
 4. Abra `https://SEU-USUARIO.github.io/piano-hinos/` e use **Instalar app / Adicionar à tela inicial**.
 
@@ -39,6 +47,7 @@ Aparecem na partitura (nota pequena, tr, mordente, grupeto) e no teclado.
 | `sheet.js` | partitura 16:9: pauta dupla, letra, cifras, dedos e diagramas |
 | `piano.js` | teclado animado (3 aparências) |
 | `audio.js` | síntese do piano e reprodução sincronizada |
+| `samples/` | 25 amostras de piano real (+ `LICENSE.txt`) |
 | `vexflow.js` | notação musical (VexFlow 4.2.5, MIT) |
 | `hinos.json` | os 480 hinos (melodia, letra, acordes, repetições) |
 | `manifest.webmanifest`, `sw.js` | PWA instalável e offline |

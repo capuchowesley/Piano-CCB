@@ -87,3 +87,6 @@ body.clean #stage{--w:min(100vw,calc(100dvh * .95))}
   #stage{--w:min(100vw,calc((100dvh - 96px) * .95))}
   .bar.slim{min-height:40px}
 }
+
+#sheet{contain:strict}
+#pianoWrap{contain:layout paint}

@@ -86,7 +86,7 @@
       $('pLevel').value = S.level; $('pOrn').value = S.orn;
       updateToneLabel();
       $('bPlay').textContent = '▶';
-      player.onEnd = function () { $('bPlay').textContent = '▶'; };
+      player.onEnd = function () { $('bPlay').textContent = '▶'; wakeOff(); };
       player.songSec = keepSec || 0;
       renderAt(player.songSec, true);
       cancelAnimationFrame(raf); loop();
@@ -135,18 +135,27 @@
     c.piano.frame(pl.activeAt(sec), chord);
   }
 
+  var frameN = 0;
   function loop() {
     raf = requestAnimationFrame(loop);
     if (!cur) return;
+    if ((frameN++ & 1) && cur.player.playing) return;   // ~30 quadros/s: poupa o processador no Android
     var sec = cur.player.now();
     if (cur.player.playing || cur._dirty) { renderAt(Math.min(sec, cur.player.total), false); cur._dirty = false; }
   }
 
+  var wake = null;
+  function wakeOn() { try { if (navigator.wakeLock && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () { }); } catch (e) { } }
+  function wakeOff() { try { if (wake) { wake.release(); wake = null; } } catch (e) { } }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && cur && cur.player.playing) { cur.player.pause(); $('bPlay').textContent = '▶'; wakeOff(); }
+  });
+
   function togglePlay() {
     if (!cur) return;
     var p = cur.player;
-    if (p.playing) { p.pause(); $('bPlay').textContent = '▶'; }
-    else { p.start(); $('bPlay').textContent = '⏸'; }
+    if (p.playing) { p.pause(); $('bPlay').textContent = '▶'; wakeOff(); }
+    else { p.start(); $('bPlay').textContent = '⏸'; wakeOn(); }
   }
   function seekPass(delta) {
     if (!cur) return;

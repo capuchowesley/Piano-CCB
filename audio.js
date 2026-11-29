@@ -15,6 +15,12 @@
     eletrico: { type: 'ep', gain: 0.95 }
   };
 
+  // amostras reais (Salamander Grand Piano, CC BY 3.0): a cada 3 semitons, de Dó1 (24) a Dó7 (96)
+  var SAMPLE_VOICES = { cauda: 1, suave: 1 };
+  var SN = { 0: 'C', 3: 'Ds', 6: 'Fs', 9: 'A' };
+  function sampleMidi(m) { return Math.max(24, Math.min(96, Math.round(m / 3) * 3)); }
+  function sampleUrl(sm) { return 'samples/' + SN[sm % 12] + (Math.floor(sm / 12) - 1) + '.mp3'; }
+
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
   function rng(seed) {
@@ -128,12 +134,12 @@
   }
 
   /* ------------------------------------------------------------------ */
-  function Synth() { this.ctx = null; this.voice = 'cauda'; this.cache = {}; this.keys = {}; this.live = []; }
+  function Synth() { this.ctx = null; this.voice = 'cauda'; this.cache = {}; this.keys = {}; this.live = []; this.samples = {}; this.sgain = {}; this.sampleFail = false; this.loading = {}; }
 
   Synth.prototype.init = function () {
     if (this.ctx) return;
     var AC = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AC({ latencyHint: 'interactive' });
+    try { this.ctx = new AC({ latencyHint: 'playback' }); } catch (e) { this.ctx = new AC(); }  // 'playback' = buffer maior, menos estalos no Android
     var ctx = this.ctx;
     this.bus = ctx.createGain(); this.bus.gain.value = 0.75;
     this.f1 = ctx.createBiquadFilter(); this.f1.type = 'peaking';
@@ -143,7 +149,7 @@
     this.comp.threshold.value = -14; this.comp.knee.value = 20; this.comp.ratio.value = 3; this.comp.attack.value = 0.004; this.comp.release.value = 0.25;
     this.master = ctx.createGain(); this.master.gain.value = 0.85;
     this.rev = ctx.createConvolver();
-    this.irs = { cauda: makeImpulse(ctx, 2.2, 2.4), suave: makeImpulse(ctx, 3.6, 1.8), eletrico: makeImpulse(ctx, 1.4, 2.6) };
+    this.irs = { cauda: makeImpulse(ctx, 1.6, 2.4), suave: makeImpulse(ctx, 2.4, 1.9), eletrico: makeImpulse(ctx, 1.0, 2.6) };
     this.rev.buffer = this.irs.cauda;
     this.wet = ctx.createGain(); this.dry = ctx.createGain();
     this.bus.connect(this.f1); this.f1.connect(this.f2); this.f2.connect(this.f3); this.f3.connect(this.comp);
@@ -157,7 +163,7 @@
     if (!this.ctx) return;
     this.rev.buffer = this.irs[v] || this.irs.cauda;
     if (v === 'suave') {
-      this.f1.frequency.value = 180; this.f1.gain.value = 2.5; this.f1.Q.value = 0.9;
+      this.f1.frequency.value = 180; this.f1.gain.value = 1.5; this.f1.Q.value = 0.9;
       this.f2.frequency.value = 900; this.f2.gain.value = 0.5; this.f2.Q.value = 0.9;
       this.f3.frequency.value = 3500; this.f3.gain.value = -4;
       this.wet.gain.value = 0.7; this.dry.gain.value = 0.82;
@@ -167,29 +173,77 @@
       this.f3.frequency.value = 5000; this.f3.gain.value = -2;
       this.wet.gain.value = 0.38; this.dry.gain.value = 0.9;
     } else {
-      this.f1.frequency.value = 220; this.f1.gain.value = 1.8; this.f1.Q.value = 0.9;
-      this.f2.frequency.value = 2800; this.f2.gain.value = 1.2; this.f2.Q.value = 0.9;
-      this.f3.frequency.value = 6500; this.f3.gain.value = 1.0;
+      this.f1.frequency.value = 200; this.f1.gain.value = 1.0; this.f1.Q.value = 0.9;
+      this.f2.frequency.value = 2800; this.f2.gain.value = 0.5; this.f2.Q.value = 0.9;
+      this.f3.frequency.value = 6500; this.f3.gain.value = 0.0;
       this.wet.gain.value = 0.5; this.dry.gain.value = 0.86;
     }
   };
 
+  Synth.prototype.usesSamples = function () { return !!SAMPLE_VOICES[this.voice] && !this.sampleFail; };
+  // devolve {buf, rate} — amostra real (com mudança de altura) ou nota sintetizada
   Synth.prototype.buffer = function (midi) {
+    if (this.usesSamples()) {
+      var sm = sampleMidi(midi), sb = this.samples[sm];
+      if (sb) return { buf: sb, rate: Math.pow(2, (midi - sm) / 12), g: this.sgain[sm] || 1 };
+    }
     var key = this.voice + ':' + midi, b = this.cache[key];
-    if (b) return b;
-    var data = renderNote(this.ctx.sampleRate, midi, this.voice);
-    b = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
-    b.copyToChannel(data, 0);
-    this.cache[key] = b;
-    return b;
+    if (!b) {
+      var data = renderNote(this.ctx.sampleRate, midi, this.voice === 'suave' || this.voice === 'cauda' ? this.voice : this.voice);
+      b = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
+      b.copyToChannel(data, 0);
+      this.cache[key] = b;
+    }
+    return { buf: b, rate: 1, g: 1 };
   };
-  Synth.prototype.has = function (midi) { return !!this.cache[this.voice + ':' + midi]; };
+  Synth.prototype.has = function (midi) {
+    if (this.usesSamples()) return !!this.samples[sampleMidi(midi)] || !!this.cache[this.voice + ':' + midi];
+    return !!this.cache[this.voice + ':' + midi];
+  };
+  Synth.prototype.loadSample = function (sm) {
+    var self = this;
+    if (this.samples[sm]) return Promise.resolve();
+    if (this.loading[sm]) return this.loading[sm];
+    var p = fetch(sampleUrl(sm)).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (ok, no) { var pr = self.ctx.decodeAudioData(ab, ok, no); if (pr && pr.then) pr.then(ok, no); });
+      })
+      .then(function (buf) {
+        var d = buf.getChannelData(0), n = Math.min(d.length, Math.floor(buf.sampleRate * 0.6)), e = 0, i;
+        for (i = 0; i < n; i++) e += d[i] * d[i];
+        var rms = Math.sqrt(e / n) || 0.05;
+        self.sgain[sm] = Math.max(0.5, Math.min(6, 0.16 / rms));
+        self.samples[sm] = buf;
+        delete self.loading[sm];
+      });
+    this.loading[sm] = p;
+    return p;
+  };
 
-  // renderiza as notas aos poucos (sem travar a tela); onProgress(i, n); done()
+  // prepara os sons sem travar a tela: amostras (decodificação nativa) ou síntese aos poucos
   Synth.prototype.prewarm = function (midis, onProgress, done) {
-    var self = this, seen = {}, list = [];
+    var self = this, token = this._tok = (this._tok || 0) + 1, seen = {}, list = [], i = 0;
+    if (this.usesSamples()) {
+      midis.forEach(function (m) { var sm = sampleMidi(m); if (!seen[sm] && !self.samples[sm]) { seen[sm] = 1; list.push(sm); } });
+      var total = list.length, finished = 0, idx = 0, active = 0, failed = false, fin = false;
+      if (!total) { if (done) done(); return; }
+      (function pump() {
+        if (self._tok !== token) return;
+        while (active < 3 && idx < list.length) {
+          active++;
+          self.loadSample(list[idx++]).then(function () { active--; finished++; if (onProgress) onProgress(finished, total); }, function () { active--; failed = true; finished++; })
+            .then(function () {
+              if (self._tok !== token) return;
+              if (finished >= total && !fin) {
+                fin = true;
+                if (failed) { self.sampleFail = true; self.prewarm(midis, onProgress, done); } else if (done) done();
+              } else if (!fin) pump();
+            });
+        }
+      })();
+      return;
+    }
     midis.forEach(function (m) { if (!seen[m] && !self.has(m)) { seen[m] = 1; list.push(m); } });
-    var i = 0, token = this._tok = (this._tok || 0) + 1;
     (function step() {
       if (self._tok !== token) return;
       if (i >= list.length) { if (done) done(); return; }
@@ -199,25 +253,20 @@
     })();
   };
 
-  // toca uma nota: sustain (s) mantém a tecla/pedal; depois decai com constante rel (s)
+  // toca uma nota: sustain (s) mantém a tecla/pedal; depois decai com constante rel (s).
+  // Só 2 nós de áudio por nota (fonte + ganho) para aliviar celulares Android.
   Synth.prototype.note = function (midi, when, sustain, vel, rel) {
     var ctx = this.ctx, src = ctx.createBufferSource();
-    src.buffer = this.buffer(midi);
-    var g = ctx.createGain(), lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = clamp(1800 + 9000 * vel * vel, 1500, 14000); lp.Q.value = 0.4;
-    var v = clamp(0.12 + 0.95 * vel, 0.1, 1.15);
+    var b = this.buffer(midi);
+    src.buffer = b.buf;
+    if (b.rate !== 1) src.playbackRate.value = b.rate;
+    var g = ctx.createGain();
+    var v = clamp((0.1 + 0.95 * vel * vel) * b.g, 0.05, 1.6);
     g.gain.setValueAtTime(v, when);
     var off = when + Math.max(0.05, sustain);
     g.gain.setValueAtTime(v, off);
     g.gain.setTargetAtTime(0.0001, off, rel);
-    src.connect(lp); lp.connect(g);
-    var out = g;
-    if (ctx.createStereoPanner) {
-      var pn = ctx.createStereoPanner(); pn.pan.value = clamp((midi - 60) / 55, -0.55, 0.55);
-      g.connect(pn); out = pn;
-    }
-    out.connect(this.bus);
-    // a mesma tecla tocada de novo abafa a anterior
+    src.connect(g); g.connect(this.bus);
     var prev = this.keys[midi];
     if (prev && prev.end > when) {
       try {
@@ -227,13 +276,13 @@
       } catch (e) { }
     }
     src.start(when);
-    var stopAt = Math.min(when + src.buffer.duration, off + rel * 7 + 0.1);
+    var stopAt = Math.min(when + b.buf.duration / b.rate, off + rel * 7 + 0.1);
     try { src.stop(stopAt); } catch (e) { }
     var rec = { src: src, g: g, end: off + rel * 4 };
     this.keys[midi] = rec; this.live.push(rec);
     var self = this;
     src.onended = function () {
-      try { out.disconnect(); lp.disconnect(); g.disconnect(); } catch (e) { }
+      try { g.disconnect(); } catch (e) { }
       var ix = self.live.indexOf(rec); if (ix >= 0) self.live.splice(ix, 1);
       if (self.keys[midi] === rec) delete self.keys[midi];
     };
@@ -243,7 +292,7 @@
   Synth.prototype.stopAll = function () {
     var ctx = this.ctx; if (!ctx) return;
     this.live.forEach(function (r) {
-      try { r.g.gain.cancelScheduledValues(ctx.currentTime); r.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); r.src.stop(ctx.currentTime + 0.3); } catch (e) { }
+      try { r.g.gain.cancelScheduledValues(0); r.g.gain.setValueAtTime(0.0001, ctx.currentTime); r.src.stop(ctx.currentTime + 0.05); } catch (e) { }
     });
     this.live = []; this.keys = {};
   };
@@ -353,27 +402,27 @@
     var s = this.synth; s.init();
     if (s.ctx.state === 'suspended') s.ctx.resume();
     var need = [], seen = {}, mm = this.midis || [];
-    for (var q = 0; q < mm.length; q++) if (!seen[mm[q]] && !s.has(mm[q])) { seen[mm[q]] = 1; s.buffer(mm[q]); }
+    for (var q = 0; q < mm.length; q++) if (!seen[mm[q]] && !s.has(mm[q])) { seen[mm[q]] = 1; s.buffer(mm[q]); }   // o que faltar vira síntese (reserva)
     this.songSec = fromSec == null ? this.songSec : fromSec;
     if (this.songSec >= this.total - 1.0) this.songSec = 0;
-    this.anchorCtx = s.ctx.currentTime + 0.1; this.anchorSong = this.songSec;
+    this.anchorCtx = s.ctx.currentTime + 0.25; this.anchorSong = this.songSec;
     this.startPass = this.passAt(this.songSec);
     this.nextIdx = this.findIdx(this.songSec - 0.2);
     this.playing = true;
     var self = this;
     clearInterval(this.timer);
-    this.timer = setInterval(function () { self.pump(); }, 30);
+    this.timer = setInterval(function () { self.pump(); }, 50);
     this.pump();
   };
   Player.prototype.pump = function () {
     if (!this.playing) return;
-    var ctx = this.synth.ctx, now = this.now(), look = now + 0.4 * this.rate;
+    var ctx = this.synth.ctx, now = this.now(), look = now + 1.2 * this.rate;   // agenda as notas com antecedência no relógio do áudio
     var tl = this.timeline;
     while (this.nextIdx < tl.length && tl[this.nextIdx].sec <= look) {
       var it = tl[this.nextIdx++];
       if (it.sec < this.anchorSong - 1e-6 && it.pass !== this.startPass) continue;
       var when = this.anchorCtx + (it.sec - this.anchorSong) / this.rate;
-      if (when < ctx.currentTime - 0.02) continue;
+      if (when < ctx.currentTime - 0.05) continue;
       var e = it.e, w0 = Math.max(when, ctx.currentTime);
       var sus = Math.max(0.06, (it.send - it.sec) / this.rate);
       var rel = this.pedal ? (e.hand === 'L' ? 0.5 : 0.3) : (e.hand === 'L' ? 0.16 : 0.12);
@@ -404,5 +453,5 @@
     if (was) { this.synth.stopAll(); this.start(sec); }
   };
 
-  return { Synth: Synth, Player: Player, renderNote: renderNote, buildSequence: buildSequence, VOICES: VOICES };
+  return { sampleMidi: sampleMidi, sampleUrl: sampleUrl, Synth: Synth, Player: Player, renderNote: renderNote, buildSequence: buildSequence, VOICES: VOICES };
 });
