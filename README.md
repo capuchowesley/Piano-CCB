@@ -10,6 +10,9 @@ Aplicativo instalável (PWA) para **executar os 480 hinos do Hinário nº 5 ao p
 
 - **Baixar PDF** (botão **⬇ PDF** na barra de cima da área de execução): gera um PDF A4 paisagem do hino como está sendo executado (tom, acompanhamento, adornos e digitação atuais), uma página por tela da partitura, mais uma página de **letra completa** (todas as estrofes e o coro). Todas as páginas levam a marca d'água **Wesley Capucho**: pequena no rodapé e várias marcas diagonais quase transparentes ao longo da página. Funciona offline, sem bibliotecas externas.
 
+## Baixar vídeo editado (botão 🎬 Vídeo)
+Na área de execução, toque em **🎬 Vídeo**: o app toca o hino e grava sozinho, com o som do piano, um arquivo **MP4/WebM** que baixa no final. A edição é contínua: **título animado** (Hino 194 / Piano CCB / por Wesley Capucho), **CTAs** em ciclo (inscrição, like, compartilhar, pedir hino e um aviso só de letras sobre o Hinário em PDF), **marca do canal** e, no fim, a **tela de venda do Hinário em PDF** (só texto, sem áudio). Em ⚙ Configurações (Vídeo) escolha: *partitura e depois só o teclado* (padrão), só a partitura ou só o teclado; e ligue/desligue a edição. Textos, tempos, cores e posições: `edicao-config.js`. Mantenha a tela aberta durante a gravação.
+
 ## Opções de acompanhamento (mão esquerda)
 1. **Acordes** — baixo na 1ª pulsação e acordes em bloco nas demais (mais simples).
 2. **Arpejo simples** — raiz · 5ª · 10ª · 5ª (dedos 5-3-1-3).

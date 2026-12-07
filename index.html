@@ -90,6 +90,14 @@
     <label class="check"><input type="checkbox" id="chkNames"> Mostrar nome das notas no teclado</label>
     <label class="check"><input type="checkbox" id="chkPedal" checked> Pedal de sustain</label>
 
+    <h3>Vídeo (botão 🎬 Vídeo)</h3>
+    <select id="selVMode">
+      <option value="both">Partitura e depois só o teclado (contínuo)</option>
+      <option value="sheet">Só a partitura</option>
+      <option value="piano">Só o teclado</option>
+    </select>
+    <label class="check"><input type="checkbox" id="chkVEdit" checked> Aplicar edição: título, CTAs, marca d'água e final de venda</label>
+
     <h3>Velocidade padrão</h3>
     <div class="range-row"><input type="range" id="rngSpeed" min="50" max="130" step="5" value="100"><output id="outSpeed">100%</output></div>
 
@@ -114,6 +122,7 @@
     <div class="title" id="pTitle">—</div>
     <div class="bar-actions">
       <button class="chip alt" id="btnPdf" title="Baixar o hino em PDF">⬇ PDF</button>
+      <button class="chip alt" id="btnVideo" title="Baixar o hino em vídeo já editado (título, CTAs, marca e final de venda)">🎬 Vídeo</button>
       <button class="chip" id="btnVoice" title="Trocar som">Cauda</button>
     </div>
   </header>
@@ -148,6 +157,8 @@
 <script src="sheet.js"></script>
 <script src="piano.js"></script>
 <script src="pdf.js"></script>
+<script src="edicao-config.js"></script>
+<script src="video.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
