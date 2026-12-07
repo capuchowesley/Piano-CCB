@@ -519,7 +519,7 @@
     el('text', { x: 400, y: ly - 4, 'text-anchor': 'middle', 'font-family': SANS, 'font-size': 17, 'font-weight': 'bold', fill: '#fff' }, lg, 'E');
     el('text', { x: 422, y: ly - 3, 'font-family': SANS, 'font-size': 22, fill: INK }, lg, 'mão esquerda (acompanhamento)');
     el('text', { x: 820, y: ly - 3, 'font-family': SANS, 'font-size': 22, fill: INK2 }, lg, 'Dedos: 1 = polegar · 2 = indicador · 3 = médio · 4 = anular · 5 = mindinho');
-    el('text', { x: 86, y: ly + 36, 'font-family': SANS, 'font-size': 22, fill: INK2 }, lg, 'Adornos no soprano:  nota pequena = apojatura / escadinha  ·  tr = trinado  ·  mordente  ·  grupeto (turn)');
+    el('text', { x: 86, y: ly + 36, 'font-family': SANS, 'font-size': 22, fill: INK2 }, lg, 'Adornos no soprano:  nota pequena = apojatura / escadinha  ·  mordente  ·  grupeto (turn)');
 
     // rodapé
     var ft = el('g', { 'class': 'foot' }, svg);

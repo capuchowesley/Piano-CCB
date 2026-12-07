@@ -9,7 +9,7 @@
  *   arp2    — arpejo avançado (arpejo rolante de 4 notas: raiz · 5ª · 8ª · 10ª · 8ª · 5ª)
  * Adornos no soprano (mão direita): none | moderado | rico
  *   - começo de frase: apojatura (nota breve por baixo)
- *   - fim de frase / notas longas: mordente, grupeto (turn) ou trinado
+ *   - fim de frase / notas longas: mordente ou grupeto (turn) — o trinado ("tr") foi desativado
  *   - rico: também "escadinha" de ligação até a próxima frase e mordentes em notas prolongadas
  */
 (function (root, factory) {
@@ -222,6 +222,7 @@
           if (must && ds >= 1.1) kind = 'trill';
           else { kind = ['mordent', 'turn', 'trill'][rotEnd % 3]; rotEnd++; }
           if (kind === 'trill' && ds < 1.1) kind = 'mordent';
+          if (kind === 'trill') continue; // trinado ("tr") desativado: a nota fica sem adorno (mordente e grupeto continuam)
           if (kind === 'turn' && ds < 1.15) kind = 'mordent';
           if (kind === 'mordent' && ds < 0.6) continue;
           plan[i].main = { kind: kind };

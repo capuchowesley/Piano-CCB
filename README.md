@@ -20,7 +20,7 @@ Na área de execução, toque em **🎬 Vídeo**: o app toca o hino e grava sozi
 Dá para trocar no próprio player (Acomp.) sem sair do hino.
 
 ## Adornos no soprano
-- **Moderados**: apojatura (notinha por baixo) em começos de frase; mordente, grupeto ou trinado em finais de frase e notas longas (o trinado sempre na fermata e na última nota).
+- **Moderados**: apojatura (notinha por baixo) em começos de frase; mordente ou grupeto em finais de frase e notas longas (sem trinado "tr").
 - **Ricos**: tudo isso com mais frequência, mordentes em notas prolongadas e "escadinha" de ligação até a próxima frase.
 - Nenhum: só a melodia.
 Aparecem na partitura (nota pequena, tr, mordente, grupeto) e no teclado.

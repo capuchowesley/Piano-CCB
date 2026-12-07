@@ -1,6 +1,6 @@
 /* Service worker — cache offline do aplicativo.
  * Ao publicar uma nova versão, mude VERSION para forçar atualização. */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'piano-hinos-' + VERSION;
 const FILES = [
   './', 'index.html', 'app.css', 'app.js', 'arranger.js', 'audio.js', 'sheet.js', 'piano.js', 'pdf.js',
